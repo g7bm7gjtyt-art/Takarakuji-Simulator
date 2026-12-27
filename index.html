@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>宝くじシミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f6efe3; --card:#fffdf7; --card2:#fdf3df; --ink:#2b2118; --sub:#7a6a58;
+  --line:#e7d9c3; --gold:#b8860b; --goldbg:#f7e3ac; --red:#c62828; --redbg:#fdecea;
+  --blue:#1565c0; --green:#1e7d46; --win:#b8860b; --lose:#8a7d6b;
+  --shadow:0 2px 10px rgba(90,60,10,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#141021; --card:#211a33; --card2:#2a2142; --ink:#f3ecd9; --sub:#b3a888;
+    --line:#3d3358; --gold:#f2c94c; --goldbg:#3d3413; --red:#ff7a6e; --redbg:#3d1d1d;
+    --blue:#6db3f2; --green:#5fce8f; --win:#f2c94c; --lose:#9a8f7a;
+    --shadow:0 2px 12px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",system-ui,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+main{max-width:640px;margin:0 auto;padding:10px 12px 40px}
+button{font-family:inherit;cursor:pointer;color:inherit}
+button:disabled{opacity:.45;cursor:default}
+
+/* wallet */
+.wallet{
+  position:sticky;top:0;z-index:20;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);padding:10px 14px;margin-bottom:10px;
+}
+.wallet .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wallet .label{font-size:12px;color:var(--sub);font-weight:700}
+#balance{font-size:30px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.wallet .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px;font-size:13px;font-variant-numeric:tabular-nums}
+.wallet .stats b{font-size:14px}
+.pos{color:var(--green)} .neg{color:var(--red)}
+.wallet .tools{margin-left:auto;display:flex;gap:6px}
+.mini-btn{
+  min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card2);font-size:13px;font-weight:700;
+}
+.addfunds{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12px;color:var(--sub);flex-wrap:wrap}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{
+  min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);
+  font-size:15px;font-weight:800;line-height:1.25;padding:8px 4px;box-shadow:var(--shadow);
+}
+.tab small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.tab[aria-selected="true"]{border-color:var(--gold);background:var(--goldbg)}
+.tab .t-jumbo{color:var(--red)} .tab .t-loto{color:var(--blue)} .tab .t-toto{color:var(--green)}
+
+.panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 14px}
+.panel.active{display:block}
+.panel h2{margin:0 0 2px;font-size:21px}
+.panel .catch{margin:0 0 14px;color:var(--sub);font-size:13px;line-height:1.5}
+.sec-label{font-size:13px;font-weight:800;color:var(--sub);margin:16px 0 8px}
+.sec-label:first-of-type{margin-top:4px}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{min-height:44px;border:none;border-radius:9px;background:transparent;font-size:14px;font-weight:800;padding:6px 2px}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:var(--shadow);outline:2px solid var(--gold)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;min-width:56px;padding:8px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{border-color:var(--gold);background:var(--goldbg)}
+.qty-row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.qty-row input{
+  width:110px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);
+  color:var(--ink);font-size:17px;font-weight:800;text-align:right;padding:6px 10px;font-family:inherit;
+  font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text;
+}
+.cost-line{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.cost-line .short{color:var(--sub);font-size:13px}
+.hint{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.5}
+.hint.warn{color:var(--red);font-weight:700}
+
+.buy-btn{
+  width:100%;min-height:62px;margin-top:18px;border:none;border-radius:16px;
+  font-size:19px;font-weight:800;color:#fff;letter-spacing:.03em;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);
+}
+.buy-btn:active{transform:translateY(1px)}
+.buy-jumbo{background:linear-gradient(160deg,#d32f2f,#8e1414)}
+.buy-loto{background:linear-gradient(160deg,#1e88e5,#0d47a1)}
+.buy-toto{background:linear-gradient(160deg,#2e9e5b,#145c33)}
+
+/* loto balls */
+.ball-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.ball{
+  aspect-ratio:1;border-radius:50%;border:2px solid var(--line);background:var(--card);
+  font-size:15px;font-weight:800;min-height:40px;font-variant-numeric:tabular-nums;padding:0;
+}
+.ball[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ball-row{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.rball{
+  width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:15px;background:var(--card2);border:2px solid var(--line);
+  font-variant-numeric:tabular-nums;flex:none;
+}
+.rball.hit{background:var(--blue);border-color:var(--blue);color:#fff}
+.rball.bonus{border-color:var(--gold);background:var(--goldbg)}
+.rball.bonus-hit{background:var(--gold);border-color:var(--gold);color:#3a2c00}
+.rball.dim{opacity:.35}
+.plus{font-weight:800;color:var(--sub)}
+
+/* toto */
+.match{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.match .teams{font-size:13.5px;font-weight:700;line-height:1.35}
+.match .teams .vs{color:var(--sub);font-weight:500;font-size:12px}
+.pick3{display:grid;grid-template-columns:repeat(3,44px);gap:5px}
+.pick3 button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:16px;font-weight:800}
+.pick3 button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.match .res{grid-column:1/-1;font-size:13px;font-weight:700;display:none}
+.match.show-res .res{display:block}
+.match .res .ok{color:var(--green)} .match .res .ng{color:var(--lose)}
+
+/* result */
+.result{margin-top:18px;display:none}
+.result.show{display:block}
+.draw-stage{
+  text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:18px 10px;
+}
+.draw-stage .stage-label{font-size:13px;font-weight:800;color:var(--sub);margin-bottom:8px}
+.big-num{font-size:34px;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;line-height:1.3;word-break:break-all}
+.big-num .grp{color:var(--red)}
+.skip-btn{margin-top:12px;min-height:40px;padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.verdict{text-align:center;padding:16px 6px 4px}
+.verdict .v-title{font-size:24px;font-weight:800;line-height:1.35}
+.verdict .v-amount{font-size:36px;font-weight:800;color:var(--win);font-variant-numeric:tabular-nums;line-height:1.3;word-break:break-all}
+.verdict .v-amount.zero{color:var(--lose);font-size:28px}
+.verdict .v-sub{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums;line-height:1.6}
+.breakdown{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  font-size:13.5px;line-height:1.75;font-variant-numeric:tabular-nums;margin-top:12px;word-break:break-all;
+}
+.ticket-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-top:12px}
+.ticket{
+  border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;
+  font-variant-numeric:tabular-nums;background:var(--card);line-height:1.45;
+}
+.ticket.won{border-color:var(--gold);background:var(--goldbg);font-weight:700}
+.ticket .prize{color:var(--win);font-weight:800}
+.kuji-row{
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed var(--line);
+  font-size:13.5px;font-variant-numeric:tabular-nums;
+}
+.kuji-row .prize{margin-left:auto;font-weight:800;color:var(--win)}
+.more-note{font-size:12.5px;color:var(--sub);margin-top:8px}
+
+/* prize table / records */
+details{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+details summary{min-height:44px;display:flex;align-items:center;padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details .inner{padding:0 14px 14px;font-size:13px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:right;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-size:12px}
+.records{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 14px}
+.records h2{margin:0 0 10px;font-size:18px}
+.history{margin-top:6px}
+.history .h-row{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px;font-variant-numeric:tabular-nums;align-items:baseline}
+.history .h-when{color:var(--sub);font-size:12px}
+.history .h-profit{margin-left:auto;font-weight:800}
+.empty{color:var(--sub);font-size:13.5px;padding:8px 0}
+.reset-zone{margin-top:18px;text-align:center}
+.reset-btn{min-height:44px;padding:8px 20px;border-radius:999px;border:2px solid var(--red);background:transparent;color:var(--red);font-weight:800;font-size:14px}
+.reset-btn.armed{background:var(--red);color:#fff}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:16px;line-height:1.7}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<main>
+  <section class="wallet" aria-label="所持金と収支">
+    <div class="row">
+      <span class="label">所持金</span>
+      <span id="balance">¥1,000,000</span>
+      <span class="tools">
+        <button class="mini-btn" id="muteBtn" aria-pressed="false">音：オン</button>
+      </span>
+    </div>
+    <div class="stats">
+      <span>累計購入 <b id="statCost">¥0</b></span>
+      <span>累計当選 <b id="statWin">¥0</b></span>
+      <span>収支 <b id="statProfit">±¥0</b></span>
+      <span>回収率 <b id="statRate">—</b></span>
+    </div>
+    <div class="addfunds">
+      <span>資金が足りないとき：</span>
+      <button class="mini-btn" data-add="100000">＋10万円</button>
+      <button class="mini-btn" data-add="1000000">＋100万円</button>
+      <span>（入金は収支に含めません）</span>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="くじの種類">
+    <button class="tab" role="tab" data-tab="jumbo" aria-selected="true"><span class="t-jumbo">年末ジャンボ</span><small>1枚 300円</small></button>
+    <button class="tab" role="tab" data-tab="loto" aria-selected="false"><span class="t-loto">ロト6</span><small>1口 200円</small></button>
+    <button class="tab" role="tab" data-tab="toto" aria-selected="false"><span class="t-toto">サッカーくじ</span><small>toto 1口 100円</small></button>
+  </nav>
+
+  <!-- 年末ジャンボ -->
+  <section class="panel active" id="panel-jumbo">
+    <h2>年末ジャンボ</h2>
+    <p class="catch">1等7億円、前後賞あわせて10億円。組（01〜200）と番号（100000〜199999）の抽選です。連番10枚なら7等300円が必ず1枚当たります。</p>
+
+    <div class="sec-label">買い方</div>
+    <div class="seg" id="jumboMode">
+      <button data-mode="renban" aria-pressed="true">連番</button>
+      <button data-mode="bara" aria-pressed="false">バラ</button>
+    </div>
+    <p class="hint" id="jumboModeHint">連番：同じ組で番号がつづきます。1等の前後賞も狙えます。</p>
+
+    <div class="sec-label">枚数</div>
+    <div class="chips" data-qty-chips="jumbo"></div>
+    <div class="qty-row">
+      <input type="number" id="qty-jumbo" min="1" max="10000" step="1" value="10" inputmode="numeric" aria-label="ジャンボの枚数">
+      <span>枚</span>
+      <span class="cost-line" id="cost-jumbo"></span>
+    </div>
+    <p class="hint warn" id="warn-jumbo" hidden></p>
+    <button class="buy-btn buy-jumbo" id="buy-jumbo">買って抽選する</button>
+    <div class="result" id="result-jumbo"></div>
+
+    <details>
+      <summary>賞金と当選確率</summary>
+      <div class="inner">
+        <table>
+          <tr><th>等級</th><th>賞金</th><th>条件</th><th>確率</th></tr>
+          <tr><td>1等</td><td>7億円</td><td>組・番号一致</td><td>1/2,000万</td></tr>
+          <tr><td>前後賞</td><td>1億5,000万円</td><td>1等の前後の番号</td><td>1/1,000万</td></tr>
+          <tr><td>2等</td><td>1,000万円</td><td>下5ケタ＋組の下1ケタ一致</td><td>約1/105万</td></tr>
+          <tr><td>3等</td><td>100万円</td><td>下5ケタ一致</td><td>約1/11万</td></tr>
+          <tr><td>4等</td><td>10万円</td><td>下4ケタ一致</td><td>約1/1.1万</td></tr>
+          <tr><td>5等</td><td>1万円</td><td>下3ケタ一致</td><td>約1/1,111</td></tr>
+          <tr><td>6等</td><td>3,000円</td><td>下2ケタ一致</td><td>約1/111</td></tr>
+          <tr><td>7等</td><td>300円</td><td>下1ケタ一致</td><td>約1/11</td></tr>
+        </table>
+        <p>何か当たる確率は約10%。1枚あたりの当選金の期待値は140.5円で、還元率は約46.8%です（実際の年末ジャンボに近い設定）。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ロト6 -->
+  <section class="panel" id="panel-loto">
+    <h2>ロト6</h2>
+    <p class="catch">1〜43から6個の数字を選びます。本数字6個＋ボーナス数字1個の抽選で、3個以上一致で当選です。</p>
+
+    <div class="sec-label">選び方</div>
+    <div class="seg" id="lotoMode">
+      <button data-mode="self" aria-pressed="true">自分で選ぶ</button>
+      <button data-mode="auto" aria-pressed="false">全口おまかせ</button>
+    </div>
+    <div id="lotoSelfArea">
+      <div class="sec-label">数字を6個選んでね <span id="lotoCount"></span></div>
+      <div class="ball-grid" id="ballGrid"></div>
+      <div class="qty-row">
+        <button class="mini-btn" id="lotoQP">クイックピック</button>
+        <button class="mini-btn" id="lotoClear">クリア</button>
+        <span class="hint" style="margin:0">複数口のときは、選んだ数字を口数分買います</span>
+      </div>
+    </div>
+    <p class="hint" id="lotoAutoHint" hidden>1口ごとにランダムな数字で買います。100口・1,000口のまとめ買い向きです。</p>
+
+    <div class="sec-label">口数</div>
+    <div class="chips" data-qty-chips="loto"></div>
+    <div class="qty-row">
+      <input type="number" id="qty-loto" min="1" max="10000" step="1" value="1" inputmode="numeric" aria-label="ロト6の口数">
+      <span>口</span>
+      <span class="cost-line" id="cost-loto"></span>
+    </div>
+    <p class="hint warn" id="warn-loto" hidden></p>
+    <button class="buy-btn buy-loto" id="buy-loto">買って抽選する</button>
+    <div class="result" id="result-loto"></div>
+
+    <details>
+      <summary>賞金と当選確率</summary>
+      <div class="inner">
+        <table>
+          <tr><th>等級</th><th>賞金（目安・固定）</th><th>条件</th><th>確率</th></tr>
+          <tr><td>1等</td><td>2億円</td><td>6個一致</td><td>1/約609万</td></tr>
+          <tr><td>2等</td><td>1,000万円</td><td>5個＋ボーナス</td><td>約1/102万</td></tr>
+          <tr><td>3等</td><td>30万円</td><td>5個一致</td><td>約1/2.8万</td></tr>
+          <tr><td>4等</td><td>6,800円</td><td>4個一致</td><td>約1/610</td></tr>
+          <tr><td>5等</td><td>1,000円</td><td>3個一致</td><td>約1/39</td></tr>
+        </table>
+        <p>実際のロト6は当選口数で賞金が変わります。ここでは平均的な金額で固定しています。1口あたりの期待値は約89.9円、還元率は約45.0%です。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- toto -->
+  <section class="panel" id="panel-toto">
+    <h2>サッカーくじ toto</h2>
+    <p class="catch">13試合の結果を予想します。「1」＝ホーム勝ち、「0」＝引き分け、「2」＝アウェイ勝ち。11試合以上的中で当選です。</p>
+
+    <div class="sec-label">買い方</div>
+    <div class="seg" id="totoMode">
+      <button data-mode="self" aria-pressed="true">自分の予想</button>
+      <button data-mode="auto" aria-pressed="false">全口おまかせ</button>
+    </div>
+    <div id="totoSelfArea">
+      <div class="sec-label">13試合の予想</div>
+      <div id="matchList"></div>
+      <div class="qty-row">
+        <button class="mini-btn" id="totoRandom">ランダム予想</button>
+        <button class="mini-btn" id="totoAll1">全部「1」</button>
+        <button class="mini-btn" id="totoNewMatches">試合を変える</button>
+      </div>
+      <p class="hint">複数口のときは、この予想を口数分買います。</p>
+    </div>
+    <p class="hint" id="totoAutoHint" hidden>1口ごとにランダムな予想で買います。試合結果は共通で、1回だけ発表されます。</p>
+
+    <div class="sec-label">口数</div>
+    <div class="chips" data-qty-chips="toto"></div>
+    <div class="qty-row">
+      <input type="number" id="qty-toto" min="1" max="10000" step="1" value="1" inputmode="numeric" aria-label="totoの口数">
+      <span>口</span>
+      <span class="cost-line" id="cost-toto"></span>
+    </div>
+    <p class="hint warn" id="warn-toto" hidden></p>
+    <button class="buy-btn buy-toto" id="buy-toto">買って結果発表</button>
+    <div class="result" id="result-toto"></div>
+
+    <details>
+      <summary>賞金と当選確率</summary>
+      <div class="inner">
+        <table>
+          <tr><th>等級</th><th>賞金（目安・固定）</th><th>条件</th><th>確率</th></tr>
+          <tr><td>1等</td><td>6,000万円</td><td>13試合的中</td><td>1/約159万</td></tr>
+          <tr><td>2等</td><td>30万円</td><td>12試合的中</td><td>約1/6.1万</td></tr>
+          <tr><td>3等</td><td>1万円</td><td>11試合的中</td><td>約1/5,100</td></tr>
+        </table>
+        <p>実際のtotoは当選口数で賞金が変わり、キャリーオーバーで1等が大きくなることもあります。ここでは結果を各1/3の簡易モデルにして、賞金は目安で固定しています。1口あたりの期待値は約44.5円、還元率は約44.5%です。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 記録 -->
+  <section class="records">
+    <h2>記録</h2>
+    <table>
+      <tr><th>くじ</th><th>購入</th><th>当選</th><th>収支</th><th>回収率</th></tr>
+      <tbody id="perTypeBody"></tbody>
+    </table>
+    <div class="sec-label">履歴（新しい順）</div>
+    <div class="history" id="historyList"></div>
+    <div class="reset-zone">
+      <button class="reset-btn" id="resetBtn">最初からやり直す（所持金100万円）</button>
+    </div>
+  </section>
+
+  <p class="note">これはシミュレーションです。実際のお金は動きません。<br>記録はこの端末のブラウザに保存されます。</p>
+</main>
+
+<script>
+"use strict";
+/*LOGIC_START*/
+var PRICE = { jumbo: 300, loto: 200, toto: 100 };
+var JUMBO_PRIZES = [
+  { name: "1等", amount: 700000000 },
+  { name: "前後賞", amount: 150000000 },
+  { name: "2等", amount: 10000000 },
+  { name: "3等", amount: 1000000 },
+  { name: "4等", amount: 100000 },
+  { name: "5等", amount: 10000 },
+  { name: "6等", amount: 3000 },
+  { name: "7等", amount: 300 }
+];
+var LOTO_PRIZES = [
+  { name: "1等", amount: 200000000 },
+  { name: "2等", amount: 10000000 },
+  { name: "3等", amount: 300000 },
+  { name: "4等", amount: 6800 },
+  { name: "5等", amount: 1000 }
+];
+var TOTO_PRIZES = [
+  { name: "1等", amount: 60000000 },
+  { name: "2等", amount: 300000 },
+  { name: "3等", amount: 10000 }
+];
+function randInt(n) {
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    var buf = new Uint32Array(1);
+    var limit = Math.floor(4294967296 / n) * n;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % n;
+  }
+  return Math.floor(Math.random() * n);
+}
+/* ジャンボ: ticket/win = {group:1..200, number:100000..199999} */
+function jumboJudge(ticket, win) {
+  if (ticket.group === win.group && ticket.number === win.number) return 0;
+  if (ticket.group === win.group) {
+    var d = Math.abs(ticket.number - win.number);
+    if (d === 1 || d === 99999) return 1; /* 前後賞（端は反対端と隣り合う扱い） */
+  }
+  var tn = String(ticket.number), wn = String(win.number);
+  if (tn.slice(1) === wn.slice(1)) {
+    return (ticket.group % 10 === win.group % 10) ? 2 : 3;
+  }
+  if (tn.slice(2) === wn.slice(2)) return 4;
+  if (tn.slice(3) === wn.slice(3)) return 5;
+  if (tn.slice(4) === wn.slice(4)) return 6;
+  if (tn.slice(5) === wn.slice(5)) return 7;
+  return -1;
+}
+function jumboIndexToTicket(idx) {
+  var total = 200 * 100000;
+  idx = ((idx % total) + total) % total;
+  return { group: Math.floor(idx / 100000) + 1, number: 100000 + (idx % 100000) };
+}
+function makeJumboTickets(qty, mode) {
+  var tickets = [], i;
+  if (mode === "renban") {
+    var start = randInt(200 * 100000);
+    for (i = 0; i < qty; i++) tickets.push(jumboIndexToTicket(start + i));
+  } else {
+    var seen = {};
+    while (tickets.length < qty) {
+      var idx = randInt(200 * 100000);
+      if (seen[idx]) continue;
+      seen[idx] = true;
+      tickets.push(jumboIndexToTicket(idx));
+    }
+  }
+  return tickets;
+}
+function drawJumboWin() {
+  return { group: randInt(200) + 1, number: 100000 + randInt(100000) };
+}
+/* ロト6 */
+function pickLotoNumbers() {
+  var pool = [], i;
+  for (i = 1; i <= 43; i++) pool.push(i);
+  var out = [];
+  for (i = 0; i < 6; i++) out.push(pool.splice(randInt(pool.length), 1)[0]);
+  return out.sort(function (a, b) { return a - b; });
+}
+function drawLoto() {
+  var main = pickLotoNumbers();
+  var rest = [];
+  for (var i = 1; i <= 43; i++) if (main.indexOf(i) < 0) rest.push(i);
+  return { main: main, bonus: rest[randInt(rest.length)] };
+}
+function lotoJudge(pick, draw) {
+  var hits = 0;
+  pick.forEach(function (n) { if (draw.main.indexOf(n) >= 0) hits++; });
+  var bonusHit = pick.indexOf(draw.bonus) >= 0;
+  var tier = -1;
+  if (hits === 6) tier = 0;
+  else if (hits === 5 && bonusHit) tier = 1;
+  else if (hits === 5) tier = 2;
+  else if (hits === 4) tier = 3;
+  else if (hits === 3) tier = 4;
+  return { hits: hits, bonusHit: bonusHit, tier: tier };
+}
+/* toto: picks/results = array of 13 values in {1,0,2} */
+function totoJudge(picks, results) {
+  var hits = 0;
+  for (var i = 0; i < 13; i++) if (picks[i] === results[i]) hits++;
+  var tier = hits === 13 ? 0 : hits === 12 ? 1 : hits === 11 ? 2 : -1;
+  return { hits: hits, tier: tier };
+}
+function randomTotoPicks() {
+  var vals = [1, 0, 2], out = [];
+  for (var i = 0; i < 13; i++) out.push(vals[randInt(3)]);
+  return out;
+}
+/* 集計: tiers = 各口の等級index（-1ははずれ）, prizes = 賞金表 */
+function summarize(tiers, prizes) {
+  var counts = prizes.map(function () { return 0; });
+  var totalWin = 0, bestTier = -1;
+  tiers.forEach(function (t) {
+    if (t >= 0) {
+      counts[t]++;
+      totalWin += prizes[t].amount;
+      if (bestTier < 0 || t < bestTier) bestTier = t;
+    }
+  });
+  return { counts: counts, totalWin: totalWin, bestTier: bestTier, winCount: counts.reduce(function (a, b) { return a + b; }, 0) };
+}
+function breakdownText(summary, prizes, unit) {
+  var parts = [];
+  summary.counts.forEach(function (c, i) {
+    if (c > 0) parts.push(prizes[i].name + " " + fmtYen(prizes[i].amount) + "×" + c + unit);
+  });
+  return parts.join(" ＋ ");
+}
+function fmtYen(n) { return "¥" + n.toLocaleString("ja-JP"); }
+function fmtSigned(n) { return (n > 0 ? "+" : n < 0 ? "−" : "±") + fmtYen(Math.abs(n)); }
+function shortYen(n) {
+  if (n >= 100000000) {
+    var oku = n / 100000000;
+    return (Math.round(oku * 100) / 100).toLocaleString("ja-JP") + "億円";
+  }
+  if (n >= 10000) return (Math.round(n / 1000) / 10).toLocaleString("ja-JP") + "万円";
+  return fmtYen(n);
+}
+/*LOGIC_END*/
+
+/* ---------- 状態 ---------- */
+var SAVE_KEY = "bao-kuzisimiyureta-v1";
+var INITIAL_BALANCE = 1000000;
+function freshState() {
+  return {
+    balance: INITIAL_BALANCE, added: 0, muted: false,
+    stats: {
+      jumbo: { cost: 0, win: 0, qty: 0 },
+      loto: { cost: 0, win: 0, qty: 0 },
+      toto: { cost: 0, win: 0, qty: 0 }
+    },
+    history: []
+  };
+}
+var state = freshState();
+try {
+  var saved = localStorage.getItem(SAVE_KEY);
+  if (saved) {
+    var parsed = JSON.parse(saved);
+    if (parsed && typeof parsed.balance === "number" && parsed.stats) state = parsed;
+  }
+} catch (e) { /* 保存できない環境ではその場限り */ }
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function totals() {
+  var cost = 0, win = 0;
+  ["jumbo", "loto", "toto"].forEach(function (k) { cost += state.stats[k].cost; win += state.stats[k].win; });
+  return { cost: cost, win: win, profit: win - cost, rate: cost > 0 ? win / cost * 100 : null };
+}
+
+/* ---------- 音 ---------- */
+var audioCtx = null, masterGain = null;
+function ensureAudio() {
+  if (state.muted) return null;
+  try {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.16;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state !== "running") audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, delay, type, vol) {
+  var ctx = ensureAudio();
+  if (!ctx) return;
+  var t = ctx.currentTime + (delay || 0);
+  var osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+function sndTick() { tone(1200, 0.04, 0, "square", 0.08); }
+function sndPop() { tone(660, 0.09, 0, "sine", 0.35); tone(990, 0.1, 0.05, "sine", 0.25); }
+function sndSmallWin() { [880, 1108, 1318].forEach(function (f, i) { tone(f, 0.22, i * 0.09, "triangle", 0.4); }); }
+function sndBigWin() {
+  [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach(function (f, i) { tone(f, 0.34, i * 0.13, "triangle", 0.45); });
+  [261, 329, 392, 523].forEach(function (f, i) { tone(f, 0.5, i * 0.13, "sine", 0.22); });
+}
+function sndLose() { tone(220, 0.25, 0, "sine", 0.12); }
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && audioCtx && audioCtx.state !== "running") audioCtx.resume();
+});
+
+/* ---------- 紙吹雪 ---------- */
+var confettiAnim = null;
+function confetti(count) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var canvas = document.getElementById("confetti");
+  var ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  var colors = ["#d32f2f", "#f2c94c", "#1e88e5", "#2e9e5b", "#ff7ab6", "#ffffff"];
+  var parts = [];
+  for (var i = 0; i < count; i++) {
+    parts.push({
+      x: Math.random() * canvas.width, y: -20 - Math.random() * canvas.height * 0.4,
+      w: 6 + Math.random() * 7, h: 8 + Math.random() * 8,
+      vy: 2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+      color: colors[randInt(colors.length)]
+    });
+  }
+  var start = performance.now();
+  if (confettiAnim) cancelAnimationFrame(confettiAnim);
+  function frame(now) {
+    var elapsed = now - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (elapsed < 3200) confettiAnim = requestAnimationFrame(frame);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  confettiAnim = requestAnimationFrame(frame);
+}
+
+/* ---------- UI 共通 ---------- */
+var $ = function (id) { return document.getElementById(id); };
+var TYPE_NAMES = { jumbo: "年末ジャンボ", loto: "ロト6", toto: "toto" };
+var UNITS = { jumbo: "枚", loto: "口", toto: "口" };
+var QTY_PRESETS = [1, 10, 30, 100, 1000, 10000];
+var busy = false;
+
+function renderWallet() {
+  var t = totals();
+  $("balance").textContent = fmtYen(state.balance);
+  $("statCost").textContent = fmtYen(t.cost);
+  $("statWin").textContent = fmtYen(t.win);
+  var p = $("statProfit");
+  p.textContent = fmtSigned(t.profit);
+  p.className = t.profit > 0 ? "pos" : t.profit < 0 ? "neg" : "";
+  $("statRate").textContent = t.rate === null ? "—" : t.rate.toFixed(1) + "%";
+  var body = $("perTypeBody");
+  body.innerHTML = ["jumbo", "loto", "toto"].map(function (k) {
+    var s = state.stats[k];
+    var profit = s.win - s.cost;
+    var rate = s.cost > 0 ? (s.win / s.cost * 100).toFixed(1) + "%" : "—";
+    return "<tr><td>" + TYPE_NAMES[k] + "<br><span style='color:var(--sub);font-size:11px'>" +
+      s.qty.toLocaleString("ja-JP") + UNITS[k] + "</span></td><td>" + fmtYen(s.cost) + "</td><td>" +
+      fmtYen(s.win) + "</td><td class='" + (profit > 0 ? "pos" : profit < 0 ? "neg" : "") + "'>" +
+      fmtSigned(profit) + "</td><td>" + rate + "</td></tr>";
+  }).join("");
+  var hist = $("historyList");
+  if (!state.history.length) {
+    hist.innerHTML = "<div class='empty'>まだ買っていません。上のタブからくじを選んで買ってみてね。</div>";
+  } else {
+    hist.innerHTML = state.history.map(function (h) {
+      var d = new Date(h.at);
+      var when = (d.getMonth() + 1) + "/" + d.getDate() + " " +
+        String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      var profit = h.win - h.cost;
+      return "<div class='h-row'><span class='h-when'>" + when + "</span><span><b>" + TYPE_NAMES[h.type] +
+        "</b> " + h.qty.toLocaleString("ja-JP") + UNITS[h.type] + "</span><span>購入 " + fmtYen(h.cost) +
+        "</span><span>当選 " + fmtYen(h.win) + "</span><span class='h-profit " +
+        (profit > 0 ? "pos" : profit < 0 ? "neg" : "") + "'>" + fmtSigned(profit) + "</span></div>";
+    }).join("");
+  }
+  $("muteBtn").textContent = state.muted ? "音：オフ" : "音：オン";
+  $("muteBtn").setAttribute("aria-pressed", state.muted ? "true" : "false");
+  ["jumbo", "loto", "toto"].forEach(refreshCost);
+}
+
+function getQty(type) {
+  var v = parseInt($("qty-" + type).value, 10);
+  if (isNaN(v) || v < 1) v = 1;
+  if (v > 10000) v = 10000;
+  return v;
+}
+function refreshCost(type) {
+  var qty = getQty(type);
+  var cost = qty * PRICE[type];
+  $("cost-" + type).innerHTML = "合計 " + fmtYen(cost) +
+    (cost >= 10000 ? " <span class='short'>（" + shortYen(cost) + "）</span>" : "");
+  var warn = $("warn-" + type);
+  var buyBtn = $("buy-" + type);
+  var lack = cost - state.balance;
+  var problem = "";
+  if (lack > 0) problem = "所持金が " + fmtYen(lack) + " 足りません。上の「＋10万円／＋100万円」で入金するか、枚数・口数を減らしてね。";
+  else if (type === "loto" && lotoMode === "self" && lotoPick.length !== 6)
+    problem = "数字をあと" + (6 - lotoPick.length) + "個選ぶか、クイックピックを押してね。";
+  else if (type === "toto" && totoMode === "self" && totoPicks.some(function (p) { return p === null; }))
+    problem = "まだ予想していない試合があります。全部選ぶか、ランダム予想を押してね。";
+  warn.hidden = !problem;
+  warn.textContent = problem;
+  buyBtn.disabled = busy || !!problem;
+  document.querySelectorAll("[data-qty-chips='" + type + "'] .chip").forEach(function (chip) {
+    chip.setAttribute("aria-pressed", parseInt(chip.dataset.qty, 10) === qty ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-qty-chips]").forEach(function (box) {
+  var type = box.dataset.qtyChips;
+  QTY_PRESETS.forEach(function (q) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.dataset.qty = q;
+    b.textContent = q.toLocaleString("ja-JP") + UNITS[type];
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () {
+      $("qty-" + type).value = q;
+      ensureAudio(); sndTick();
+      refreshCost(type);
+    });
+    box.appendChild(b);
+  });
+  $("qty-" + type).addEventListener("input", function () { refreshCost(type); });
+  $("qty-" + type).addEventListener("change", function () {
+    $("qty-" + type).value = getQty(type);
+    refreshCost(type);
+  });
+});
+
+/* タブ */
+document.querySelectorAll(".tab").forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    if (busy) return;
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+    ["jumbo", "loto", "toto"].forEach(function (k) {
+      $("panel-" + k).classList.toggle("active", k === tab.dataset.tab);
+    });
+    ensureAudio(); sndTick();
+  });
+});
+
+/* 入金・ミュート・リセット */
+document.querySelectorAll("[data-add]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var amt = parseInt(b.dataset.add, 10);
+    state.balance += amt; state.added += amt;
+    save(); renderWallet();
+    ensureAudio(); sndPop();
+  });
+});
+$("muteBtn").addEventListener("click", function () {
+  state.muted = !state.muted;
+  save(); renderWallet();
+  if (!state.muted) { ensureAudio(); sndPop(); }
+});
+var resetArmed = false, resetTimer = null;
+$("resetBtn").addEventListener("click", function () {
+  if (busy) return;
+  var btn = $("resetBtn");
+  if (!resetArmed) {
+    resetArmed = true;
+    btn.textContent = "本当に消す？ もう一度押すとリセット";
+    btn.classList.add("armed");
+    resetTimer = setTimeout(function () {
+      resetArmed = false;
+      btn.textContent = "最初からやり直す（所持金100万円）";
+      btn.classList.remove("armed");
+    }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  var muted = state.muted;
+  state = freshState(); state.muted = muted;
+  save();
+  ["jumbo", "loto", "toto"].forEach(function (k) {
+    var r = $("result-" + k);
+    r.className = "result"; r.innerHTML = "";
+  });
+  btn.textContent = "最初からやり直す（所持金100万円）";
+  btn.classList.remove("armed");
+  renderWallet();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ---------- 購入の共通処理 ---------- */
+function settle(type, qty, summary) {
+  var cost = qty * PRICE[type];
+  state.balance = state.balance - cost + summary.totalWin;
+  state.stats[type].cost += cost;
+  state.stats[type].win += summary.totalWin;
+  state.stats[type].qty += qty;
+  state.history.unshift({ at: Date.now(), type: type, qty: qty, cost: cost, win: summary.totalWin });
+  if (state.history.length > 30) state.history = state.history.slice(0, 30);
+  save();
+  return cost;
+}
+function verdictHTML(type, qty, cost, summary, prizes) {
+  var profit = summary.totalWin - cost;
+  var title, amountHTML;
+  if (summary.totalWin === 0) {
+    title = "はずれ…";
+    amountHTML = "<div class='v-amount zero'>当選 ¥0</div>";
+  } else if (summary.bestTier === 0) {
+    title = "🎉 " + prizes[0].name + " 当選！！ 🎉";
+    amountHTML = "<div class='v-amount'>" + fmtYen(summary.totalWin) + "</div>";
+  } else if (profit > 0) {
+    title = "🎉 " + prizes[summary.bestTier].name + " 当選！プラス収支！";
+    amountHTML = "<div class='v-amount'>" + fmtYen(summary.totalWin) + "</div>";
+  } else {
+    title = prizes[summary.bestTier].name + " 当選";
+    amountHTML = "<div class='v-amount'>" + fmtYen(summary.totalWin) + "</div>";
+  }
+  var bd = breakdownText(summary, prizes, UNITS[type]);
+  var html = "<div class='verdict'><div class='v-title'>" + title + "</div>" + amountHTML +
+    "<div class='v-sub'>" + qty.toLocaleString("ja-JP") + UNITS[type] + " 購入 " + fmtYen(cost) +
+    " ／ 当選 " + fmtYen(summary.totalWin) +
+    (summary.totalWin >= 10000 ? "（" + shortYen(summary.totalWin) + "）" : "") +
+    " ／ 収支 <b class='" + (profit > 0 ? "pos" : profit < 0 ? "neg" : "") + "'>" + fmtSigned(profit) + "</b></div></div>";
+  if (bd) {
+    html += "<div class='breakdown'>当選の内訳：" + bd + " ＝ <b>" + fmtYen(summary.totalWin) + "</b>" +
+      "<br>はずれ " + (qty - summary.winCount).toLocaleString("ja-JP") + UNITS[type] + "</div>";
+  } else {
+    html += "<div class='breakdown'>当選なし（" + qty.toLocaleString("ja-JP") + UNITS[type] + "全部はずれ）。購入額 " + fmtYen(cost) + " がそのままマイナスです。</div>";
+  }
+  return html;
+}
+function celebrate(summary, cost) {
+  if (summary.totalWin === 0) { sndLose(); return; }
+  if (summary.totalWin >= 1000000) { sndBigWin(); confetti(220); }
+  else if (summary.totalWin >= 10000) { sndBigWin(); confetti(110); }
+  else if (summary.totalWin > cost) { sndSmallWin(); confetti(50); }
+  else sndSmallWin();
+}
+function setBusy(v) {
+  busy = v;
+  ["jumbo", "loto", "toto"].forEach(refreshCost);
+}
+/* 演出をスキップ可能にする: show() を呼ぶと結果表示。戻り値の関数を演出側が使う */
+function skippable(resultEl, stageHTML, showResult) {
+  resultEl.className = "result show";
+  resultEl.innerHTML = stageHTML + "<div style='text-align:center'><button class='skip-btn'>スキップ</button></div>";
+  resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  var done = false;
+  var timers = [];
+  function finish() {
+    if (done) return;
+    done = true;
+    timers.forEach(clearTimeout);
+    showResult();
+  }
+  resultEl.querySelector(".skip-btn").addEventListener("click", finish);
+  return {
+    after: function (ms, fn) { timers.push(setTimeout(function () { if (!done) fn(); }, ms)); },
+    finish: finish,
+    isDone: function () { return done; }
+  };
+}
+
+/* ---------- 年末ジャンボ ---------- */
+var jumboMode = "renban";
+document.querySelectorAll("#jumboMode button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    jumboMode = b.dataset.mode;
+    document.querySelectorAll("#jumboMode button").forEach(function (x) {
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    $("jumboModeHint").textContent = jumboMode === "renban"
+      ? "連番：同じ組で番号がつづきます。1等の前後賞も狙えます。"
+      : "バラ：組も番号もバラバラに買います。いろんな組に夢が広がります。";
+    ensureAudio(); sndTick();
+  });
+});
+function pad2(n) { return String(n).padStart(2, "0"); }
+$("buy-jumbo").addEventListener("click", function () {
+  if (busy) return;
+  ensureAudio();
+  var qty = getQty("jumbo");
+  var tickets = makeJumboTickets(qty, jumboMode);
+  var win = drawJumboWin();
+  var tiers = tickets.map(function (t) { return jumboJudge(t, win); });
+  var summary = summarize(tiers, JUMBO_PRIZES);
+  var cost = settle("jumbo", qty, summary);
+  setBusy(true);
+  var stage = "<div class='draw-stage'><div class='stage-label'>抽選中… 1等の組・番号は</div>" +
+    "<div class='big-num' id='jumboRoll'><span class='grp'>??組</span> ??????</div></div>";
+  var anim = skippable($("result-jumbo"), stage, function () {
+    var html = "<div class='draw-stage'><div class='stage-label'>1等の組・番号</div>" +
+      "<div class='big-num'><span class='grp'>" + pad2(win.group) + "組</span> " + win.number + "</div>" +
+      "<div class='hint'>前後賞：" + pad2(win.group) + "組 " +
+      (win.number === 100000 ? 199999 : win.number - 1) + " と " +
+      (win.number === 199999 ? 100000 : win.number + 1) + "</div></div>";
+    html += verdictHTML("jumbo", qty, cost, summary, JUMBO_PRIZES);
+    if (qty <= 30) {
+      html += "<div class='sec-label'>買った券（" + (jumboMode === "renban" ? "連番" : "バラ") + "）</div><div class='ticket-grid'>" +
+        tickets.map(function (t, i) {
+          var tier = tiers[i];
+          return "<div class='ticket" + (tier >= 0 ? " won" : "") + "'>" + pad2(t.group) + "組 " + t.number +
+            (tier >= 0 ? "<br><span class='prize'>" + JUMBO_PRIZES[tier].name + " " + fmtYen(JUMBO_PRIZES[tier].amount) + "</span>" : "<br>はずれ") + "</div>";
+        }).join("") + "</div>";
+    } else if (summary.winCount > 0) {
+      var wins = tickets.map(function (t, i) { return { t: t, tier: tiers[i] }; })
+        .filter(function (x) { return x.tier >= 0; })
+        .sort(function (a, b) { return a.tier - b.tier; });
+      html += "<div class='sec-label'>当たった券（" + summary.winCount.toLocaleString("ja-JP") + "枚）</div><div class='ticket-grid'>" +
+        wins.slice(0, 30).map(function (x) {
+          return "<div class='ticket won'>" + pad2(x.t.group) + "組 " + x.t.number +
+            "<br><span class='prize'>" + JUMBO_PRIZES[x.tier].name + " " + fmtYen(JUMBO_PRIZES[x.tier].amount) + "</span></div>";
+        }).join("") + "</div>";
+      if (wins.length > 30) html += "<p class='more-note'>ほか " + (wins.length - 30).toLocaleString("ja-JP") + "枚が当選（内訳は上の集計どおりです）。</p>";
+    }
+    $("result-jumbo").innerHTML = html;
+    setBusy(false);
+    renderWallet();
+    celebrate(summary, cost);
+  });
+  var rollEl = $("jumboRoll");
+  var ticks = 0;
+  (function roll() {
+    if (anim.isDone()) return;
+    rollEl.innerHTML = "<span class='grp'>" + pad2(randInt(200) + 1) + "組</span> " + (100000 + randInt(100000));
+    sndTick();
+    ticks++;
+    if (ticks < 14) anim.after(70, roll);
+    else anim.finish();
+  })();
+});
+
+/* ---------- ロト6 ---------- */
+var lotoMode = "self";
+var lotoPick = [];
+var ballGrid = $("ballGrid");
+for (var bn = 1; bn <= 43; bn++) {
+  (function (n) {
+    var b = document.createElement("button");
+    b.className = "ball"; b.textContent = n; b.dataset.n = n;
+    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", "数字" + n);
+    b.addEventListener("click", function () {
+      ensureAudio();
+      var i = lotoPick.indexOf(n);
+      if (i >= 0) lotoPick.splice(i, 1);
+      else if (lotoPick.length < 6) lotoPick.push(n);
+      else { sndLose(); return; }
+      lotoPick.sort(function (a, b2) { return a - b2; });
+      sndTick();
+      renderLotoPick();
+    });
+    ballGrid.appendChild(b);
+  })(bn);
+}
+function renderLotoPick() {
+  ballGrid.querySelectorAll(".ball").forEach(function (b) {
+    b.setAttribute("aria-pressed", lotoPick.indexOf(parseInt(b.dataset.n, 10)) >= 0 ? "true" : "false");
+  });
+  $("lotoCount").textContent = "（" + lotoPick.length + "/6）" +
+    (lotoPick.length ? "：" + lotoPick.join("・") : "");
+  refreshCost("loto");
+}
+$("lotoQP").addEventListener("click", function () {
+  ensureAudio(); sndPop();
+  lotoPick = pickLotoNumbers();
+  renderLotoPick();
+});
+$("lotoClear").addEventListener("click", function () {
+  ensureAudio(); sndTick();
+  lotoPick = [];
+  renderLotoPick();
+});
+document.querySelectorAll("#lotoMode button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    lotoMode = b.dataset.mode;
+    document.querySelectorAll("#lotoMode button").forEach(function (x) {
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    $("lotoSelfArea").hidden = lotoMode !== "self";
+    $("lotoAutoHint").hidden = lotoMode !== "auto";
+    ensureAudio(); sndTick();
+    refreshCost("loto");
+  });
+});
+function lotoBallsHTML(pick, draw) {
+  return "<span class='ball-row'>" + pick.map(function (n) {
+    var cls = draw && draw.main.indexOf(n) >= 0 ? "rball hit"
+      : draw && n === draw.bonus ? "rball bonus-hit" : "rball";
+    return "<span class='" + cls + "'>" + n + "</span>";
+  }).join("") + "</span>";
+}
+$("buy-loto").addEventListener("click", function () {
+  if (busy) return;
+  ensureAudio();
+  var qty = getQty("loto");
+  var picks = [];
+  for (var i = 0; i < qty; i++) picks.push(lotoMode === "self" ? lotoPick.slice() : pickLotoNumbers());
+  var draw = drawLoto();
+  var judged = picks.map(function (p) { return lotoJudge(p, draw); });
+  var summary = summarize(judged.map(function (j) { return j.tier; }), LOTO_PRIZES);
+  var cost = settle("loto", qty, summary);
+  setBusy(true);
+  var stage = "<div class='draw-stage'><div class='stage-label'>抽選中… 本数字は</div>" +
+    "<div class='ball-row' id='lotoStage' style='justify-content:center'></div></div>";
+  var anim = skippable($("result-loto"), stage, function () {
+    var html = "<div class='draw-stage'><div class='stage-label'>本数字 ＋ ボーナス数字</div>" +
+      "<div class='ball-row' style='justify-content:center'>" +
+      draw.main.map(function (n) { return "<span class='rball hit'>" + n + "</span>"; }).join("") +
+      "<span class='plus'>＋</span><span class='rball bonus'>" + draw.bonus + "</span></div></div>";
+    html += verdictHTML("loto", qty, cost, summary, LOTO_PRIZES);
+    if (qty <= 10) {
+      html += "<div class='sec-label'>買った口</div>" + picks.map(function (p, i) {
+        var j = judged[i];
+        return "<div class='kuji-row'>" + lotoBallsHTML(p, draw) +
+          "<span>" + j.hits + "個一致" + (j.bonusHit ? "＋ボーナス" : "") + "</span>" +
+          "<span class='prize'>" + (j.tier >= 0 ? LOTO_PRIZES[j.tier].name + " " + fmtYen(LOTO_PRIZES[j.tier].amount) : "はずれ") + "</span></div>";
+      }).join("");
+    } else if (summary.winCount > 0) {
+      var wins = picks.map(function (p, i) { return { p: p, j: judged[i] }; })
+        .filter(function (x) { return x.j.tier >= 0; })
+        .sort(function (a, b) { return a.j.tier - b.j.tier; });
+      html += "<div class='sec-label'>当たった口（" + summary.winCount.toLocaleString("ja-JP") + "口）</div>" +
+        wins.slice(0, 30).map(function (x) {
+          return "<div class='kuji-row'>" + lotoBallsHTML(x.p, draw) +
+            "<span>" + x.j.hits + "個一致" + (x.j.bonusHit ? "＋ボーナス" : "") + "</span>" +
+            "<span class='prize'>" + LOTO_PRIZES[x.j.tier].name + " " + fmtYen(LOTO_PRIZES[x.j.tier].amount) + "</span></div>";
+        }).join("");
+      if (wins.length > 30) html += "<p class='more-note'>ほか " + (wins.length - 30).toLocaleString("ja-JP") + "口が当選（内訳は上の集計どおりです）。</p>";
+    }
+    $("result-loto").innerHTML = html;
+    setBusy(false);
+    renderWallet();
+    celebrate(summary, cost);
+  });
+  var stageEl = $("lotoStage");
+  var shown = 0;
+  (function reveal() {
+    if (anim.isDone()) return;
+    if (shown < 6) {
+      var s = document.createElement("span");
+      s.className = "rball hit"; s.textContent = draw.main[shown];
+      stageEl.appendChild(s);
+      sndPop();
+      shown++;
+      anim.after(240, reveal);
+    } else if (shown === 6) {
+      var plus = document.createElement("span");
+      plus.className = "plus"; plus.textContent = "＋";
+      var bs = document.createElement("span");
+      bs.className = "rball bonus"; bs.textContent = draw.bonus;
+      stageEl.appendChild(plus); stageEl.appendChild(bs);
+      sndPop();
+      shown++;
+      anim.after(450, function () { anim.finish(); });
+    }
+  })();
+});
+
+/* ---------- toto ---------- */
+var TEAMS = [
+  "サクラFC", "ウミネコFC", "モクモクFC", "レインボーSC", "ハピネスFC", "ミナトFC",
+  "ヤマビコSC", "カゼノFC", "ホシノFC", "ツキミSC", "アサヒFC", "ユウヒFC",
+  "カモメSC", "タンポポFC", "スズランSC", "ヒマワリFC", "コスモスSC", "アジサイFC",
+  "フジタFC", "カエデSC", "サザンカFC", "ツバキSC", "モミジFC", "イチョウSC",
+  "ワカバFC", "シラユリSC"
+];
+var totoMode = "self";
+var totoMatches = [];
+var totoPicks = [];
+function newMatches() {
+  var pool = TEAMS.slice();
+  totoMatches = [];
+  for (var i = 0; i < 13; i++) {
+    var home = pool.splice(randInt(pool.length), 1)[0];
+    var away = pool.splice(randInt(pool.length), 1)[0];
+    totoMatches.push({ home: home, away: away });
+  }
+  totoPicks = totoMatches.map(function () { return null; });
+  renderMatches(null);
+}
+function renderMatches(results) {
+  var list = $("matchList");
+  list.innerHTML = totoMatches.map(function (m, i) {
+    var resHTML = "";
+    if (results) {
+      var r = results[i];
+      var label = r === 1 ? "ホーム勝ち" : r === 0 ? "引き分け" : "アウェイ勝ち";
+      var ok = totoPicks[i] === r;
+      resHTML = "<div class='res'>結果「" + r + "」" + label + " ／ 予想「" + totoPicks[i] + "」" +
+        (ok ? " <span class='ok'>○ 的中</span>" : " <span class='ng'>× はずれ</span>") + "</div>";
+    }
+    return "<div class='match" + (results ? " show-res" : "") + "'><div class='teams'>" + (i + 1) + ". " +
+      m.home + " <span class='vs'>vs</span> " + m.away + "</div>" +
+      "<div class='pick3' data-match='" + i + "'>" +
+      [1, 0, 2].map(function (v) {
+        return "<button data-val='" + v + "' aria-pressed='" + (totoPicks[i] === v) + "' aria-label='試合" + (i + 1) + " 予想" + v + "'>" + v + "</button>";
+      }).join("") + "</div>" + resHTML + "</div>";
+  }).join("");
+  list.querySelectorAll(".pick3 button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (busy) return;
+      ensureAudio(); sndTick();
+      var i = parseInt(b.parentElement.dataset.match, 10);
+      totoPicks[i] = parseInt(b.dataset.val, 10);
+      renderMatches(null);
+      refreshCost("toto");
+    });
+  });
+}
+$("totoRandom").addEventListener("click", function () {
+  ensureAudio(); sndPop();
+  totoPicks = randomTotoPicks();
+  renderMatches(null);
+  refreshCost("toto");
+});
+$("totoAll1").addEventListener("click", function () {
+  ensureAudio(); sndPop();
+  totoPicks = totoMatches.map(function () { return 1; });
+  renderMatches(null);
+  refreshCost("toto");
+});
+$("totoNewMatches").addEventListener("click", function () {
+  if (busy) return;
+  ensureAudio(); sndTick();
+  newMatches();
+  refreshCost("toto");
+});
+document.querySelectorAll("#totoMode button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    totoMode = b.dataset.mode;
+    document.querySelectorAll("#totoMode button").forEach(function (x) {
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
+    });
+    $("totoSelfArea").hidden = totoMode !== "self";
+    $("totoAutoHint").hidden = totoMode !== "auto";
+    ensureAudio(); sndTick();
+    refreshCost("toto");
+  });
+});
+$("buy-toto").addEventListener("click", function () {
+  if (busy) return;
+  ensureAudio();
+  var qty = getQty("toto");
+  var allPicks = [];
+  for (var i = 0; i < qty; i++) allPicks.push(totoMode === "self" ? totoPicks.slice() : randomTotoPicks());
+  var results = randomTotoPicks();
+  var judged = allPicks.map(function (p) { return totoJudge(p, results); });
+  var summary = summarize(judged.map(function (j) { return j.tier; }), TOTO_PRIZES);
+  var cost = settle("toto", qty, summary);
+  setBusy(true);
+  var stage = "<div class='draw-stage'><div class='stage-label'>試合結果を発表中…</div>" +
+    "<div class='big-num' id='totoStage' style='font-size:26px;letter-spacing:.18em'></div></div>";
+  var anim = skippable($("result-toto"), stage, function () {
+    var html = "<div class='draw-stage'><div class='stage-label'>13試合の結果（1＝ホーム勝ち／0＝引き分け／2＝アウェイ勝ち）</div>" +
+      "<div class='big-num' style='font-size:26px;letter-spacing:.18em'>" + results.join("") + "</div></div>";
+    html += verdictHTML("toto", qty, cost, summary, TOTO_PRIZES);
+    if (totoMode === "self") {
+      var j = judged[0];
+      html += "<div class='sec-label'>あなたの予想：" + totoPicks.join("") + "（" + j.hits + "/13 的中" +
+        (qty > 1 ? "、同じ予想を" + qty.toLocaleString("ja-JP") + "口" : "") + "）</div>" +
+        totoMatches.map(function (m, i) {
+          var ok = totoPicks[i] === results[i];
+          return "<div class='kuji-row'><span>" + (i + 1) + ". " + m.home + " vs " + m.away + "</span>" +
+            "<span>予想「" + totoPicks[i] + "」結果「" + results[i] + "」</span>" +
+            "<span class='prize' style='color:" + (ok ? "var(--green)" : "var(--lose)") + "'>" + (ok ? "○" : "×") + "</span></div>";
+        }).join("");
+    } else {
+      var best = judged.reduce(function (a, b) { return b.hits > a.hits ? b : a; }, judged[0]);
+      var bestIdx = judged.indexOf(best);
+      html += "<div class='breakdown'>いちばん当たった口：" + best.hits + "/13 的中（予想 " +
+        allPicks[bestIdx].join("") + "）" +
+        (summary.winCount === 0 ? "<br>11的中以上はなしでした。" : "") + "</div>";
+      if (summary.winCount > 0) {
+        var wins = allPicks.map(function (p, i) { return { p: p, j: judged[i] }; })
+          .filter(function (x) { return x.j.tier >= 0; })
+          .sort(function (a, b) { return a.j.tier - b.j.tier; });
+        html += "<div class='sec-label'>当たった口（" + summary.winCount.toLocaleString("ja-JP") + "口）</div>" +
+          wins.slice(0, 30).map(function (x) {
+            return "<div class='kuji-row'><span style='letter-spacing:.14em'>" + x.p.join("") + "</span>" +
+              "<span>" + x.j.hits + "/13 的中</span>" +
+              "<span class='prize'>" + TOTO_PRIZES[x.j.tier].name + " " + fmtYen(TOTO_PRIZES[x.j.tier].amount) + "</span></div>";
+          }).join("");
+        if (wins.length > 30) html += "<p class='more-note'>ほか " + (wins.length - 30).toLocaleString("ja-JP") + "口が当選（内訳は上の集計どおりです）。</p>";
+      }
+    }
+    $("result-toto").innerHTML = html;
+    setBusy(false);
+    renderWallet();
+    celebrate(summary, cost);
+  });
+  var stageEl = $("totoStage");
+  var shown = 0;
+  (function reveal() {
+    if (anim.isDone()) return;
+    if (shown < 13) {
+      stageEl.textContent = results.slice(0, shown + 1).join("") + "・".repeat(12 - shown);
+      sndTick();
+      shown++;
+      anim.after(110, reveal);
+    } else {
+      tone(1568, 0.35, 0, "sine", 0.25);
+      anim.after(400, function () { anim.finish(); });
+    }
+  })();
+});
+
+/* 初期化 */
+newMatches();
+renderLotoPick();
+renderWallet();
+</script>
+</body>
+</html>
